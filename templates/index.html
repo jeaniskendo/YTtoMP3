@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YTtoMP3 · 2026</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{neon:{cyan:'#00f5ff',pink:'#ff2d95',purple:'#7c3aed'}}}}}</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#06060e;color:#fff;min-height:100vh;overflow-x:hidden}
+
+.bg-mesh{position:fixed;inset:0;z-index:0;background:#06060e;
+background-image:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(124,58,237,.15),transparent),
+radial-gradient(ellipse 60% 50% at 80% 20%,rgba(0,245,255,.1),transparent),
+radial-gradient(ellipse 70% 60% at 50% 80%,rgba(255,45,149,.08),transparent)}
+.bg-grid{position:fixed;inset:0;z-index:0;
+background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+background-size:48px 48px;mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,black,transparent 70%)}
+
+.glass{background:rgba(255,255,255,.03);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.06);border-radius:24px}
+.gradient-border{position:relative;border-radius:24px}
+.gradient-border::before{content:'';position:absolute;inset:-1px;border-radius:25px;padding:1px;
+background:linear-gradient(135deg,rgba(0,245,255,.3),rgba(124,58,237,.3),rgba(255,45,149,.3));
+-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.text-gradient{background:linear-gradient(135deg,#00f5ff,#7c3aed,#ff2d95);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+.url-input{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;
+padding:16px 20px;color:#fff;font-size:15px;transition:all .3s;outline:none;font-family:'Inter',sans-serif}
+.url-input:focus{border-color:rgba(0,245,255,.4);box-shadow:0 0 30px rgba(0,245,255,.08)}
+.url-input::placeholder{color:rgba(255,255,255,.2)}
+
+.btn-primary{background:linear-gradient(135deg,#00f5ff,#7c3aed);border:none;border-radius:14px;padding:16px 32px;
+color:#fff;font-weight:600;font-size:16px;cursor:pointer;transition:all .3s;font-family:'Inter',sans-serif;
+box-shadow:0 0 30px rgba(0,245,255,.15)}
+.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 50px rgba(0,245,255,.25)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+.btn-add{background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.15);border-radius:14px;
+padding:14px;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;gap:8px;
+color:rgba(255,255,255,.5);font-size:14px;font-family:'Inter',sans-serif;width:100%}
+.btn-add:hover{background:rgba(255,255,255,.08);border-color:rgba(0,245,255,.3);color:rgba(255,255,255,.8)}
+
+.btn-remove{background:none;border:none;color:rgba(255,255,255,.2);cursor:pointer;padding:8px;border-radius:10px;
+transition:all .2s;position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex}
+.btn-remove:hover{color:#ff2d95;background:rgba(255,45,149,.1)}
+
+.format-select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;
+padding:8px 10px;color:#fff;font-size:12px;font-family:'Inter',sans-serif;cursor:pointer;
+transition:all .2s;outline:none;appearance:none;-webkit-appearance:none;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath stroke='rgba(255,255,255,.3)' stroke-width='1.5' d='m1 1 4 4 4-4'/%3E%3C/svg%3E");
+background-repeat:no-repeat;background-position:right 8px center;padding-right:28px}
+.format-select:hover{border-color:rgba(0,245,255,.2)}
+.format-select:focus{border-color:rgba(0,245,255,.4)}
+.format-select option{background:#13131f;color:#fff}
+
+.progress-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#00f5ff,#7c3aed,#ff2d95);
+background-size:200% 100%;animation:shimmer 2s linear infinite;transition:width .4s ease;width:0%}
+.job-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+.job-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#00f5ff,#7c3aed,#ff2d95);
+background-size:200% 100%;transition:width .4s ease;width:0%}
+
+.job-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;
+padding:20px;transition:all .3s;animation:fadeIn .4s ease}
+.job-card:hover{border-color:rgba(255,255,255,.1)}
+.job-card.status-error{border-color:rgba(255,45,149,.2)}
+.job-card.status-done{border-color:rgba(0,245,255,.12)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse-dot{0%,100%{opacity:.3}50%{opacity:1}}
+
+.pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00f5ff;
+animation:pulse-dot 1.2s ease-in-out infinite}
+.pulse-dot:nth-child(2){animation-delay:.2s;background:#7c3aed}
+.pulse-dot:nth-child(3){animation-delay:.4s;background:#ff2d95}
+
+.spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:#00f5ff;
+border-radius:50%;animation:spin .8s linear infinite}
+
+.floating-orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(80px);opacity:.4}
+.orb-1{width:400px;height:400px;background:#7c3aed;top:-10%;left:-5%;animation:float 12s ease-in-out infinite}
+.orb-2{width:300px;height:300px;background:#00f5ff;bottom:-5%;right:-3%;animation:float 8s ease-in-out infinite reverse}
+.orb-3{width:250px;height:250px;background:#ff2d95;top:40%;left:60%;animation:float 10s ease-in-out infinite 2s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}25%{transform:translate(30px,-40px) scale(1.05)}50%{transform:translate(-20px,20px) scale(.95)}75%{transform:translate(40px,30px) scale(1.02)}}
+
+.download-btn{background:rgba(0,245,255,.1);border:1px solid rgba(0,245,255,.2);border-radius:12px;
+padding:10px 20px;color:#00f5ff;font-size:14px;font-weight:500;cursor:pointer;transition:all .3s;
+text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-family:'Inter',sans-serif}
+.download-btn:hover{background:rgba(0,245,255,.2);border-color:rgba(0,245,255,.4);transform:translateY(-1px)}
+
+.badge{padding:3px 12px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px}
+.badge-pending{background:rgba(255,255,255,.05);color:rgba(255,255,255,.35)}
+.badge-dl{background:rgba(0,245,255,.1);color:#00f5ff}
+.badge-convert{background:rgba(124,58,237,.15);color:#a78bfa}
+.badge-done{background:rgba(0,245,255,.1);color:#00f5ff}
+.badge-error{background:rgba(255,45,149,.1);color:#ff2d95}
+.badge-stalled{background:rgba(255,165,0,.1);color:orange}
+.badge-queued{background:rgba(255,255,255,.03);color:rgba(255,255,255,.25)}
+
+.retry-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;
+padding:8px 14px;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;transition:all .2s;
+display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif}
+.retry-btn:hover{background:rgba(0,245,255,.1);border-color:rgba(0,245,255,.3);color:#00f5ff}
+
+@media(max-width:640px){
+.glass{padding:20px!important;border-radius:20px}
+.url-input{padding:14px 16px;font-size:14px}
+.btn-primary{padding:14px 24px;font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<div class="floating-orb orb-1"></div>
+<div class="floating-orb orb-2"></div>
+<div class="floating-orb orb-3"></div>
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+
+<div class="relative z-10 min-h-screen flex flex-col">
+  <header class="pt-8 pb-4 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-purple-500 to-pink-500 flex items-center justify-center text-lg font-bold">Y</div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">YTto<span class="text-gradient">MP3</span></h1>
+          <p class="text-xs text-white/30 font-medium tracking-wide">AUDIO EXTRACTOR</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-white/20">
+        <span class="w-2 h-2 rounded-full bg-green-400/60"></span>
+        v2.0 · 2026
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 px-4 sm:px-6 lg:px-8 pb-12">
+    <div class="max-w-3xl mx-auto">
+
+      <div class="text-center mb-10 mt-6">
+        <h2 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-none mb-4">
+          Extract audio.<br><span class="text-gradient">Instantly.</span>
+        </h2>
+        <p class="text-white/30 text-base sm:text-lg max-w-xl mx-auto font-light">
+          Paste your YouTube links. Get pristine MP3s. No limits, no fuss.
+        </p>
+      </div>
+
+      <div class="gradient-border">
+        <div class="glass p-6 sm:p-8">
+          <div id="url-container">
+            <div class="url-row relative" data-index="0">
+              <div class="flex items-center gap-2">
+                <div class="flex-shrink-0 w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-xs font-bold text-white/20">1</div>
+                <div class="flex-1 relative">
+                  <input type="text" class="url-input" placeholder="https://youtube.com/watch?v=..." autofocus>
+                </div>
+                <select class="format-select">
+                  <option value="mp3">MP3</option>
+                  <option value="mp4">MP4</option>
+                  <option value="transcript">TXT</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <button class="btn-add" id="add-url-btn">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Add another URL
+            </button>
+          </div>
+
+          <div class="mt-6 flex items-center gap-4">
+            <button class="btn-primary flex-1 sm:flex-none" id="extract-btn" disabled>
+              <span class="flex items-center justify-center gap-2" id="extract-btn-content">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Extract Audio
+              </span>
+            </button>
+            <button class="text-sm text-white/20 hover:text-white/40 transition px-4 py-2" id="clear-btn">Clear all</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading-section" class="hidden mt-8">
+        <div class="glass p-6 sm:p-8">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="flex gap-1.5">
+              <span class="pulse-dot"></span>
+              <span class="pulse-dot"></span>
+              <span class="pulse-dot"></span>
+            </div>
+            <span class="text-sm font-medium text-white/60">Processing <span id="done-count">0</span>/<span id="total-count">0</span> videos</span>
+            <span class="ml-auto text-xs text-white/20 font-mono" id="processing-timer">00:00</span>
+          </div>
+          <div class="progress-bar mb-2">
+            <div class="progress-fill" id="overall-progress"></div>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="text-white/15" id="status-detail">Initializing...</span>
+            <span class="text-white/10 font-mono" id="overall-pct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="results-section" class="hidden mt-6 space-y-3"></div>
+
+    </div>
+  </main>
+
+  <footer class="relative z-10 border-t border-white/5 py-6 px-4">
+    <div class="max-w-3xl mx-auto flex items-center justify-between text-xs text-white/15">
+      <span>YTtoMP3 &mdash; Built for 2026</span>
+      <span>No cookies. No tracking. Just audio.</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+
+const urlContainer = $('url-container')
+const extractBtn = $('extract-btn')
+const loadingSection = $('loading-section')
+const resultsSection = $('results-section')
+const doneCount = $('done-count')
+const totalCount = $('total-count')
+const overallProgress = $('overall-progress')
+const statusDetail = $('status-detail')
+const overallPct = $('overall-pct')
+const processingTimer = $('processing-timer')
+
+let urlCount = 1
+let startTime = null
+let timerInterval = null
+let sse = null
+let isRunning = false
+
+function updateBtn() {
+  const inputs = document.querySelectorAll('.url-input')
+  extractBtn.disabled = !Array.from(inputs).some(i => i.value.trim().length > 0) || isRunning
+}
+
+function cleanYtUrl(raw) {
+  const m = raw.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
+  if (m) return 'https://www.youtube.com/watch?v=' + m[1]
+  return raw
+}
+
+function onUrlInput(e) {
+  const start = e.target.selectionStart, end = e.target.selectionEnd
+  const cleaned = cleanYtUrl(e.target.value)
+  if (cleaned !== e.target.value) {
+    e.target.value = cleaned
+    e.target.setSelectionRange(start, end)
+  }
+  updateBtn()
+}
+
+function addUrlRow(value = '') {
+  urlCount++
+  const row = document.createElement('div')
+  row.className = 'url-row relative mt-3'
+  row.style.animation = 'fadeIn .3s ease'
+  row.innerHTML = `
+    <div class="flex items-center gap-2">
+      <div class="flex-shrink-0 w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-xs font-bold text-white/20">${urlCount}</div>
+      <div class="flex-1 relative">
+        <input type="text" class="url-input" placeholder="https://youtube.com/watch?v=..." value="${value.replace(/"/g,'&quot;')}">
+      </div>
+      <select class="format-select">
+        <option value="mp3">MP3</option>
+        <option value="mp4">MP4</option>
+        <option value="transcript">TXT</option>
+      </select>
+      <button class="btn-remove" onclick="removeUrlRow(this)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+  `
+  urlContainer.appendChild(row)
+  const inp = row.querySelector('.url-input')
+  inp.addEventListener('input', updateBtn)
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); })
+  setTimeout(() => inp.focus(), 100)
+  updateBtn()
+}
+
+function removeUrlRow(btn) {
+  if (document.querySelectorAll('.url-row').length <= 1) return
+  const row = btn.closest('.url-row')
+  row.style.opacity = '0'; row.style.transform = 'translateX(20px)'; row.style.transition = 'all .3s ease'
+  setTimeout(() => { row.remove(); renumber(); updateBtn() }, 300)
+}
+
+function renumber() {
+  document.querySelectorAll('.url-row').forEach((r, i) => { r.querySelector('.flex-shrink-0').textContent = i + 1 })
+  urlCount = document.querySelectorAll('.url-row').length
+}
+
+$('add-url-btn').addEventListener('click', () => addUrlRow())
+document.addEventListener('input', e => { if (e.target.classList.contains('url-input')) { onUrlInput(e); updateBtn() } })
+
+$('clear-btn').addEventListener('click', () => {
+  if (isRunning) return
+  document.querySelectorAll('.url-row').forEach((r, i) => { if (i > 0) r.remove(); else r.querySelector('.url-input').value = '' })
+  urlCount = 1; resultsSection.classList.add('hidden'); resultsSection.innerHTML = ''
+  loadingSection.classList.add('hidden'); updateBtn()
+})
+
+extractBtn.addEventListener('click', run)
+
+function fmt(t) {
+  const m = Math.floor(t / 60).toString().padStart(2, '0')
+  const s = Math.floor(t % 60).toString().padStart(2, '0')
+  return `${m}:${s}`
+}
+
+async function run() {
+  if (isRunning) return
+  const rows = document.querySelectorAll('.url-row')
+  const items = Array.from(rows).map(r => {
+    const url = r.querySelector('.url-input').value.trim()
+    const type = r.querySelector('.format-select').value
+    return url ? {url, type} : null
+  }).filter(Boolean)
+  if (items.length === 0) return
+
+  isRunning = true
+  updateBtn()
+
+  resultsSection.classList.add('hidden')
+  resultsSection.innerHTML = ''
+  loadingSection.classList.remove('hidden')
+  startTime = Date.now()
+  if (timerInterval) clearInterval(timerInterval)
+  timerInterval = setInterval(() => { processingTimer.textContent = fmt((Date.now() - startTime) / 1000) }, 100)
+
+  doneCount.textContent = '0'
+  totalCount.textContent = items.length
+  overallProgress.style.width = '0%'
+  overallPct.textContent = '0%'
+  statusDetail.textContent = 'Starting...'
+
+  try {
+    const resp = await fetch('/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ urls: items })
+    })
+    const data = await resp.json()
+    if (data.error) { throw new Error(data.error) }
+    items.forEach((item, i) => addCard(`${data.batch_id}_${i}`, item.url, item.type))
+    connect(data.batch_id, items.length)
+  } catch (e) {
+    statusDetail.textContent = 'Error: ' + e.message
+    loadingSection.classList.add('hidden')
+    isRunning = false; updateBtn()
+  }
+}
+
+function connect(batchId, total) {
+  if (sse) sse.close()
+  sse = new EventSource(`/stream/${batchId}`)
+
+  let done = 0
+  if (total === null) {
+    total = parseInt(totalCount.textContent)
+  }
+
+  sse.onmessage = (e) => {
+    let msg
+    try { msg = JSON.parse(e.data) } catch { return }
+
+    const jid = msg.job
+    const card = jid ? document.querySelector(`[data-job="${jid}"]`) : null
+
+    switch (msg.type) {
+      case 'connected':
+        statusDetail.textContent = 'Waiting in queue...'
+        break
+
+      case 'processing':
+        if (card) {
+          const t = card.dataset.type
+          const action = t === 'transcript' ? 'Extracting transcript' : t === 'mp4' ? 'Downloading video' : 'Downloading audio'
+          setBadge(card, 'dl', action)
+          statusDetail.textContent = action + ' ' + (card.querySelector('.job-title')?.textContent?.substring(0, 40) || '') + '...'
+        }
+        break
+
+      case 'stalled':
+        if (card) {
+          const secs = msg.seconds || 0
+          card.querySelector('.badge').className = 'badge badge-stalled'
+          card.querySelector('.badge').textContent = 'Stuck ' + secs + 's'
+          card.querySelector('.job-pct').textContent = '⚠'
+          if (!card.querySelector('.retry-btn')) {
+            const btn = document.createElement('button')
+            btn.className = 'retry-btn'
+            btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Retry'
+            btn.onclick = () => retryJob(jid, card)
+            card.querySelector('.job-actions').appendChild(btn)
+          }
+        }
+        break
+
+      case 'progress':
+        if (card) {
+          const t = card.dataset.type
+          if (t === 'transcript') break
+          card.querySelector('.job-fill').style.width = msg.pct + '%'
+          card.querySelector('.job-pct').textContent = Math.round(msg.pct) + '%'
+          setBadge(card, 'dl', Math.round(msg.pct) > 0 ? msg.pct.toFixed(0) + '%' : 'Downloading')
+        }
+        break
+
+      case 'converting':
+        if (card) {
+          const t = card.dataset.type
+          const label = t === 'transcript' ? 'Processing text...' : t === 'mp4' ? 'Merging video...' : 'Converting...'
+          setBadge(card, 'convert', label)
+          card.querySelector('.job-fill').style.width = '100%'
+        }
+        break
+
+      case 'done': {
+        done++
+        doneCount.textContent = done
+        if (card) {
+          card.querySelector('.job-fill').style.width = '100%'
+          card.querySelector('.job-pct').textContent = '100%'
+          card.classList.add('status-done')
+          const ft = msg.file_type || 'audio/mpeg'
+          const label = ft === 'video/mp4' ? 'Download MP4' : ft === 'text/plain' ? 'Download TXT' : 'Download MP3'
+          const doneLabel = ft === 'video/mp4' ? 'Video ready' : ft === 'text/plain' ? 'Transcript ready' : 'Done'
+          setBadge(card, 'done', doneLabel)
+          const title = card.querySelector('.job-title')
+          if (msg.title) {
+            title.textContent = msg.title
+            title.title = msg.title
+          }
+          card.querySelector('.job-actions').innerHTML =
+            `<a href="/download/${encodeURIComponent(msg.file)}" class="download-btn" download>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              ${label}
+            </a>`
+        }
+        updateOverall(done, total)
+        break
+      }
+
+      case 'error':
+        if (card) {
+          card.classList.add('status-error')
+          setBadge(card, 'error', 'Error')
+          const errMsg = msg.msg || 'Unknown'
+          card.querySelector('.job-title').textContent = 'Error: ' + errMsg
+          card.querySelector('.job-pct').textContent = '✗'
+          card.querySelector('.job-fill').style.width = '0%'
+          if (!card.querySelector('.retry-btn')) {
+            const btn = document.createElement('button')
+            btn.className = 'retry-btn'
+            btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Retry'
+            btn.onclick = () => retryJob(jid, card)
+            card.querySelector('.job-actions').appendChild(btn)
+          }
+        }
+        updateOverall(done, total)
+        break
+
+      case 'complete':
+        finish(done, total)
+        return
+    }
+  }
+
+  sse.onerror = () => {
+    statusDetail.textContent = 'Connection lost — retrying...'
+  }
+}
+
+function updateOverall(done, total) {
+  const pct = total > 0 ? (done / total) * 100 : 0
+  overallProgress.style.width = pct + '%'
+  overallPct.textContent = Math.round(pct) + '%'
+  statusDetail.textContent = `${done}/${total} completed`
+}
+
+function finish(done, total) {
+  if (sse) { sse.close(); sse = null }
+  loadingSection.classList.add('hidden')
+  isRunning = false
+  updateBtn()
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
+  if (done === total) {
+    statusDetail.textContent = 'All done!'
+  } else if (done < total) {
+    statusDetail.textContent = done + '/' + total + ' completed — some failed'
+  }
+}
+
+const TYPE_LABELS = {mp3: 'MP3', mp4: 'MP4', transcript: 'TXT'}
+const TYPE_ICONS  = {mp3: '🎵', mp4: '🎬', transcript: '📝'}
+
+function addCard(jobId, url, type) {
+  const card = document.createElement('div')
+  card.className = 'job-card'
+  card.dataset.job = jobId
+  card.dataset.type = type || 'mp3'
+  card.innerHTML = `
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="badge badge-queued">${TYPE_ICONS[type]||''} Queued</span>
+          <span class="text-xs text-white/15 font-mono job-pct">—</span>
+          <span class="text-xs text-white/10 font-mono">${TYPE_ICONS[type]||''} ${TYPE_LABELS[type]||type}</span>
+        </div>
+        <p class="job-title text-sm text-white/50 truncate" title="${url.replace(/"/g,'&quot;')}">${url}</p>
+      </div>
+      <div class="job-actions flex-shrink-0"></div>
+    </div>
+    <div class="job-bar mt-3">
+      <div class="job-fill"></div>
+    </div>
+  `
+  resultsSection.classList.remove('hidden')
+  resultsSection.appendChild(card)
+}
+
+function setBadge(card, type, text) {
+  const b = card.querySelector('.badge')
+  b.className = 'badge badge-' + type
+  b.textContent = text
+}
+
+async function retryJob(jobId, card) {
+  card.querySelector('.badge').className = 'badge badge-pending'
+  card.querySelector('.badge').textContent = 'Retrying...'
+  card.querySelector('.job-pct').textContent = '0%'
+  card.querySelector('.job-fill').style.width = '0%'
+  card.querySelector('.retry-btn')?.remove()
+  card.classList.remove('status-error')
+  card.querySelector('.job-title').textContent = card.querySelector('.job-title').textContent.replace(/^Error: /, '')
+
+  try {
+    const resp = await fetch('/retry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_id: jobId })
+    })
+    const data = await resp.json()
+    if (data.error) throw new Error(data.error)
+
+    card.dataset.job = data.job_id
+    setBadge(card, 'pending', 'Retrying...')
+
+    const newBatch = data.job_id.split('_r')[0]
+    if (sse) sse.close()
+    connect(newBatch, null)
+  } catch (e) {
+    card.querySelector('.badge').className = 'badge badge-error'
+    card.querySelector('.badge').textContent = 'Retry failed'
+    isRunning = false; updateBtn()
+  }
+}
+
+document.querySelector('.url-input')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') run()
+})
+</script>
+</body>
+</html>
